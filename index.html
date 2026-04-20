@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>School Weekly Planner</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0F6E56">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SchoolPlan">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%230F6E56'/><text x='90' y='125' text-anchor='middle' font-size='90'>📚</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Lora:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --teal: #0F6E56; --teal-light: #E1F5EE; --teal-mid: #1D9E75;
+    --amber: #BA7517; --amber-light: #FAEEDA;
+    --red: #A32D2D; --red-light: #FCEBEB;
+    --blue: #185FA5; --blue-light: #E6F1FB;
+    --text: #1a1a1a; --text-2: #555; --text-3: #888;
+    --bg: #faf9f6; --surface: #fff; --border: rgba(0,0,0,0.1);
+    --radius: 16px; --radius-sm: 10px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; overscroll-behavior: none; }
+
+  /* ── SCREENS ── */
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ── SETUP SCREEN ── */
+  #screen-setup { background: var(--bg); align-items: center; justify-content: center; padding: 2rem 1.25rem; }
+  .setup-inner { width: 100%; max-width: 440px; }
+  .setup-logo { text-align: center; margin-bottom: 2rem; }
+  .setup-logo .icon { font-size: 56px; display: block; margin-bottom: 12px; }
+  .setup-logo h1 { font-family: 'Lora', serif; font-size: 26px; font-weight: 600; color: var(--text); }
+  .setup-logo p { font-size: 14px; color: var(--text-2); margin-top: 6px; line-height: 1.5; }
+  .setup-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 1.5rem; margin-bottom: 1rem; }
+  .setup-card h2 { font-size: 13px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 1rem; }
+  .field { margin-bottom: 0.875rem; }
+  .field:last-child { margin-bottom: 0; }
+  .field label { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 5px; }
+  .field input { width: 100%; padding: 11px 14px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); transition: border-color 0.15s; outline: none; }
+  .field input:focus { border-color: var(--teal); }
+  .field .hint { font-size: 11px; color: var(--text-3); margin-top: 4px; line-height: 1.4; }
+  .btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; padding: 14px; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif; cursor: pointer; border: none; transition: opacity 0.15s, transform 0.1s; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: var(--teal); color: #fff; }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-google { background: #fff; color: var(--text); border: 1.5px solid var(--border); }
+  .btn-google img { width: 18px; height: 18px; }
+  .google-connected { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border: 1.5px solid #1D9E75; border-radius: var(--radius-sm); background: var(--teal-light); color: var(--teal); font-size: 14px; font-weight: 500; }
+  .setup-note { font-size: 12px; color: var(--text-3); text-align: center; line-height: 1.6; margin-top: 0.75rem; }
+  .setup-note a { color: var(--teal); text-decoration: none; }
+
+  /* ── HEADER ── */
+  .app-header { background: var(--teal); color: #fff; padding: 14px 1.25rem 12px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; safe-area-inset-top: env(safe-area-inset-top); }
+  .app-header h1 { font-family: 'Lora', serif; font-size: 18px; font-weight: 600; }
+  .header-actions { display: flex; gap: 8px; }
+  .icon-btn { background: rgba(255,255,255,0.15); border: none; color: #fff; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 16px; }
+  .week-pill { background: rgba(255,255,255,0.2); font-size: 12px; padding: 4px 10px; border-radius: 20px; }
+
+  /* ── LOADING ── */
+  #screen-loading { background: var(--bg); align-items: center; justify-content: center; text-align: center; }
+  .loading-icon { font-size: 48px; margin-bottom: 1rem; animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.6;transform:scale(0.95)} }
+  .loading-title { font-family: 'Lora', serif; font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .loading-sub { font-size: 14px; color: var(--text-2); }
+  .loading-steps { margin-top: 2rem; text-align: left; display: inline-block; }
+  .load-step { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-3); padding: 5px 0; }
+  .load-step.done { color: var(--teal); }
+  .load-step.active { color: var(--text); font-weight: 500; }
+  .step-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; }
+  .load-step.done .step-dot { background: var(--teal); }
+  .load-step.active .step-dot { background: var(--text); }
+
+  /* ── DASHBOARD ── */
+  #screen-dashboard { background: var(--bg); }
+  .dash-body { padding: 1.25rem; flex: 1; overflow-y: auto; }
+  .summary-banner { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 1rem 1.25rem; margin-bottom: 1rem; font-size: 14px; color: var(--text-2); line-height: 1.6; }
+  .section-label { font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); margin-bottom: 10px; margin-top: 1.25rem; }
+  .section-label:first-of-type { margin-top: 0; }
+
+  /* Schedule */
+  .schedule-card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; margin-bottom: 1rem; }
+  .day-row { display: flex; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border); align-items: flex-start; }
+  .day-row:last-child { border-bottom: none; }
+  .day-col { min-width: 42px; }
+  .day-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .day-date { font-size: 11px; color: var(--text-3); }
+  .events-col { flex: 1; display: flex; flex-wrap: wrap; gap: 5px; }
+  .event-chip { font-size: 12px; padding: 3px 10px; border-radius: 20px; background: var(--teal-light); color: var(--teal); font-weight: 500; }
+  .no-events { font-size: 12px; color: var(--text-3); padding-top: 2px; }
+
+  /* Homework */
+  .hw-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+  .hw-card { background: var(--surface); border-radius: var(--radius-sm); border: 1px solid var(--border); padding: 12px 14px; display: flex; gap: 12px; align-items: flex-start; }
+  .hw-subject-badge { background: var(--amber-light); color: var(--amber); font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 6px; white-space: nowrap; flex-shrink: 0; }
+  .hw-body { flex: 1; }
+  .hw-task { font-size: 14px; color: var(--text); line-height: 1.4; }
+  .hw-due { font-size: 11px; color: var(--red); font-weight: 600; margin-top: 3px; }
+
+  /* Topics */
+  .topics-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 1rem; }
+  .topic-card { background: var(--surface); border-radius: var(--radius-sm); border: 1px solid var(--border); padding: 10px 14px; display: flex; gap: 12px; align-items: center; }
+  .topic-subject { font-size: 12px; font-weight: 600; color: var(--blue); min-width: 80px; }
+  .topic-chips { display: flex; flex-wrap: wrap; gap: 5px; flex: 1; }
+  .topic-chip { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--blue-light); color: var(--blue); }
+
+  /* Reminders */
+  .reminder-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 1rem; }
+  .reminder-row { display: flex; gap: 10px; align-items: flex-start; background: var(--red-light); border-radius: var(--radius-sm); padding: 10px 12px; }
+  .reminder-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); margin-top: 5px; flex-shrink: 0; }
+  .reminder-text { font-size: 13px; color: var(--text); flex: 1; line-height: 1.4; }
+  .reminder-date { font-size: 11px; color: var(--red); font-weight: 600; white-space: nowrap; }
+
+  /* Empty / error */
+  .empty-box { text-align: center; padding: 3rem 1.5rem; color: var(--text-3); font-size: 14px; }
+  .error-banner { background: var(--red-light); border: 1px solid rgba(163,45,45,0.2); border-radius: var(--radius-sm); padding: 12px 14px; font-size: 13px; color: var(--red); margin-bottom: 1rem; line-height: 1.5; }
+
+  /* Bottom action bar */
+  .action-bar { padding: 1rem 1.25rem; padding-bottom: calc(1rem + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--border); display: flex; gap: 8px; }
+  .action-bar .btn { flex: 1; padding: 12px; font-size: 14px; }
+  .btn-outline { background: none; border: 1.5px solid var(--border); color: var(--text); }
+
+  /* Settings overlay */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: none; align-items: flex-end; }
+  .overlay.open { display: flex; }
+  .overlay-sheet { background: var(--surface); border-radius: var(--radius) var(--radius) 0 0; padding: 1.5rem 1.25rem; padding-bottom: calc(1.5rem + env(safe-area-inset-bottom)); width: 100%; }
+  .sheet-handle { width: 40px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 1.25rem; }
+  .sheet-title { font-family: 'Lora', serif; font-size: 18px; font-weight: 600; margin-bottom: 1.25rem; }
+  .sheet-field { margin-bottom: 0.875rem; }
+  .sheet-field label { display: block; font-size: 13px; font-weight: 500; color: var(--text-2); margin-bottom: 5px; }
+  .sheet-field input { width: 100%; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); outline: none; }
+  .sheet-field input:focus { border-color: var(--teal); }
+  .sheet-actions { display: flex; gap: 8px; margin-top: 1rem; }
+  .sheet-actions .btn { flex: 1; padding: 12px; font-size: 14px; }
+
+  /* Install banner */
+  .install-banner { background: var(--teal-light); border: 1px solid rgba(15,110,86,0.2); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; gap: 10px; align-items: center; margin-bottom: 1rem; font-size: 13px; color: var(--teal); cursor: pointer; }
+  .install-banner strong { font-weight: 600; display: block; margin-bottom: 2px; font-size: 13px; }
+
+  /* Toast */
+  .toast { position: fixed; bottom: calc(80px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%) translateY(20px); background: #222; color: #fff; font-size: 13px; padding: 10px 18px; border-radius: 24px; opacity: 0; transition: opacity 0.2s, transform 0.2s; pointer-events: none; white-space: nowrap; z-index: 200; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (min-width: 600px) {
+    #screen-dashboard .dash-body { max-width: 560px; margin: 0 auto; }
+    .action-bar { max-width: 560px; margin: 0 auto; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div id="screen-setup" class="screen active">
+  <div class="setup-inner">
+    <div class="setup-logo">
+      <span class="icon">📚</span>
+      <h1>School Weekly Planner</h1>
+      <p>Automatically reads your school emails every week and shows a clean summary.</p>
+    </div>
+
+    <div class="setup-card">
+      <h2>Gmail access</h2>
+      <div id="google-btn-wrap">
+        <button class="btn btn-google" onclick="connectGoogle()">
+          <svg width="18" height="18" viewBox="0 0 18 18"><path d="M16.51 8H8.98v3h4.3c-.18 1-.74 1.48-1.6 2.04v2.01h2.6a7.8 7.8 0 002.38-5.88c0-.57-.05-.66-.15-1.18z" fill="#4285F4"/><path d="M8.98 17c2.16 0 3.97-.72 5.3-1.94l-2.6-2a4.8 4.8 0 01-7.18-2.54H1.83v2.07A8 8 0 008.98 17z" fill="#34A853"/><path d="M4.5 10.52a4.8 4.8 0 010-3.04V5.41H1.83a8 8 0 000 7.18l2.67-2.07z" fill="#FBBC05"/><path d="M8.98 4.18c1.17 0 2.23.4 3.06 1.2l2.3-2.3A8 8 0 001.83 5.4L4.5 7.49a4.77 4.77 0 014.48-3.3z" fill="#EA4335"/></svg>
+          Sign in with Google
+        </button>
+      </div>
+      <div class="setup-note">Only reads Gmail. Never modifies or deletes anything.</div>
+    </div>
+
+    <div class="setup-card">
+      <h2>Target email</h2>
+      <div class="field">
+        <label>Sender email address</label>
+        <input type="email" id="senderEmail" placeholder="school@example.com">
+        <div class="hint">The email address the school sends from</div>
+      </div>
+      <div class="field">
+        <label>Subject keyword (optional)</label>
+        <input type="text" id="subjectKeyword" placeholder="weekly schedule">
+        <div class="hint">A word in the subject line to identify school emails</div>
+      </div>
+    </div>
+
+    <div class="setup-card">
+      <h2>Claude AI key</h2>
+      <div class="field">
+        <label>Anthropic API key</label>
+        <input type="password" id="claudeKey" placeholder="sk-ant-...">
+        <div class="hint">Get a free key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a>. Stored only on this device.</div>
+      </div>
+    </div>
+
+    <div class="setup-card">
+      <h2>Google OAuth client ID</h2>
+      <div class="field">
+        <label>Client ID</label>
+        <input type="text" id="clientId" placeholder="xxxx.apps.googleusercontent.com">
+        <div class="hint">Create a free project at <a href="https://console.cloud.google.com" target="_blank">Google Cloud Console</a> → APIs → Gmail API → OAuth 2.0 Client ID (Web). Add your site URL as an authorized origin.</div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="saveBtn" onclick="saveSetup()">Save and get started</button>
+    <p class="setup-note" style="margin-top:12px">All credentials are stored locally on this device only. Nothing is sent to any server except Google and Anthropic.</p>
+  </div>
+</div>
+
+<!-- LOADING SCREEN -->
+<div id="screen-loading" class="screen">
+  <div>
+    <div class="loading-icon">📬</div>
+    <div class="loading-title">Reading your school email…</div>
+    <div class="loading-sub">This takes about 10 seconds</div>
+    <div class="loading-steps">
+      <div class="load-step" id="step-1"><div class="step-dot"></div>Connecting to Gmail</div>
+      <div class="load-step" id="step-2"><div class="step-dot"></div>Finding school email</div>
+      <div class="load-step" id="step-3"><div class="step-dot"></div>Reading attachment</div>
+      <div class="load-step" id="step-4"><div class="step-dot"></div>Parsing with AI</div>
+      <div class="load-step" id="step-5"><div class="step-dot"></div>Building your summary</div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD SCREEN -->
+<div id="screen-dashboard" class="screen">
+  <div class="app-header">
+    <div>
+      <h1>This week</h1>
+      <div class="week-pill" id="weekLabel">—</div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="refreshEmail()" title="Refresh">🔄</button>
+      <button class="icon-btn" onclick="openSettings()" title="Settings">⚙️</button>
+    </div>
+  </div>
+
+  <div class="dash-body" id="dashBody">
+    <div class="empty-box">No data yet. Tap 🔄 to fetch the latest email.</div>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn btn-outline" onclick="copyToClipboard()">Copy summary</button>
+    <button class="btn btn-primary" onclick="refreshEmail()">Fetch latest email</button>
+  </div>
+</div>
+
+<!-- Settings overlay -->
+<div class="overlay" id="settingsOverlay" onclick="closeSettings(event)">
+  <div class="overlay-sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Settings</div>
+    <div class="sheet-field">
+      <label>Sender email</label>
+      <input type="email" id="set-sender" placeholder="school@example.com">
+    </div>
+    <div class="sheet-field">
+      <label>Subject keyword</label>
+      <input type="text" id="set-subject" placeholder="weekly schedule">
+    </div>
+    <div class="sheet-field">
+      <label>Claude API key</label>
+      <input type="password" id="set-claude" placeholder="sk-ant-...">
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-outline" onclick="closeSettings()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSettings()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+const LS = {
+  get: k => localStorage.getItem(k),
+  set: (k,v) => localStorage.setItem(k,v),
+  getJSON: k => { try { return JSON.parse(localStorage.getItem(k)); } catch(e) { return null; } },
+  setJSON: (k,v) => localStorage.setItem(k, JSON.stringify(v))
+};
+
+let accessToken = null;
+let currentSummary = null;
+let deferredInstallPrompt = null;
+
+// ── SCREENS ──
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+}
+
+// ── INIT ──
+window.addEventListener('load', () => {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+  const cfg = getConfig();
+  if (cfg.senderEmail && cfg.claudeKey && cfg.clientId) {
+    showScreen('dashboard');
+    const cached = LS.getJSON('last_summary');
+    if (cached) renderDashboard(cached);
+    tryAutoRefresh();
+  } else {
+    showScreen('setup');
+    prefillSetup();
+  }
+});
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
+
+function getConfig() {
+  return {
+    senderEmail: LS.get('sender_email') || '',
+    subjectKeyword: LS.get('subject_keyword') || '',
+    claudeKey: LS.get('claude_key') || '',
+    clientId: LS.get('client_id') || ''
+  };
+}
+
+function prefillSetup() {
+  const cfg = getConfig();
+  if (cfg.senderEmail) document.getElementById('senderEmail').value = cfg.senderEmail;
+  if (cfg.subjectKeyword) document.getElementById('subjectKeyword').value = cfg.subjectKeyword;
+  if (cfg.claudeKey) document.getElementById('claudeKey').value = cfg.claudeKey;
+  if (cfg.clientId) document.getElementById('clientId').value = cfg.clientId;
+}
+
+// ── GOOGLE OAUTH ──
+async function connectGoogle() {
+  const clientId = document.getElementById('clientId').value.trim() || LS.get('client_id');
+  if (!clientId) {
+    showToast('Enter your Google Client ID first');
+    return;
+  }
+  LS.set('client_id', clientId);
+  const scope = encodeURIComponent('https://www.googleapis.com/auth/gmail.readonly');
+  const redirect = encodeURIComponent(location.origin + location.pathname);
+  const url = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirect}&response_type=token&scope=${scope}&prompt=select_account`;
+  window.location = url;
+}
+
+// Handle OAuth redirect
+(function handleOAuthReturn() {
+  const hash = location.hash;
+  if (hash && hash.includes('access_token')) {
+    const params = new URLSearchParams(hash.replace('#',''));
+    accessToken = params.get('access_token');
+    LS.set('access_token', accessToken);
+    const expiry = Date.now() + (parseInt(params.get('expires_in'),10) * 1000);
+    LS.set('token_expiry', expiry);
+    history.replaceState({}, '', location.pathname);
+    const wrap = document.getElementById('google-btn-wrap');
+    if (wrap) {
+      wrap.innerHTML = '<div class="google-connected">✓ Google account connected</div>';
+    }
+    showToast('Google connected!');
+  }
+})();
+
+function getToken() {
+  const t = LS.get('access_token');
+  const expiry = parseInt(LS.get('token_expiry') || '0', 10);
+  if (t && Date.now() < expiry) return t;
+  return null;
+}
+
+// ── SETUP SAVE ──
+function saveSetup() {
+  const sender = document.getElementById('senderEmail').value.trim();
+  const keyword = document.getElementById('subjectKeyword').value.trim();
+  const claude = document.getElementById('claudeKey').value.trim();
+  const clientId = document.getElementById('clientId').value.trim();
+  if (!sender || !claude || !clientId) {
+    showToast('Please fill all required fields');
+    return;
+  }
+  LS.set('sender_email', sender);
+  LS.set('subject_keyword', keyword);
+  LS.set('claude_key', claude);
+  LS.set('client_id', clientId);
+  showScreen('dashboard');
+  const cached = LS.getJSON('last_summary');
+  if (cached) renderDashboard(cached);
+  tryAutoRefresh();
+}
+
+// ── AUTO REFRESH ──
+function tryAutoRefresh() {
+  const last = LS.get('last_fetch_date');
+  const today = new Date().toDateString();
+  if (last === today) return;
+  const token = getToken();
+  if (token) { refreshEmail(); }
+}
+
+// ── FETCH EMAIL ──
+async function refreshEmail() {
+  const token = getToken();
+  if (!token) {
+    const clientId = LS.get('client_id');
+    if (!clientId) { showToast('Re-open setup to re-connect Google'); return; }
+    const scope = encodeURIComponent('https://www.googleapis.com/auth/gmail.readonly');
+    const redirect = encodeURIComponent(location.origin + location.pathname);
+    window.location = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirect}&response_type=token&scope=${scope}&prompt=none`;
+    return;
+  }
+
+  showScreen('loading');
+  setStep(1, 'active');
+
+  try {
+    const cfg = getConfig();
+    setStep(1, 'done'); setStep(2, 'active');
+
+    // Build query
+    let q = `from:${cfg.senderEmail}`;
+    if (cfg.subjectKeyword) q += ` subject:${cfg.subjectKeyword}`;
+
+    const searchResp = await fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${encodeURIComponent(q)}&maxResults=5`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    if (!searchResp.ok) throw new Error('Gmail search failed: ' + searchResp.status);
+    const searchData = await searchResp.json();
+    if (!searchData.messages || !searchData.messages.length) {
+      throw new Error('No emails found from ' + cfg.senderEmail + '. Check the sender address.');
+    }
+
+    setStep(2, 'done'); setStep(3, 'active');
+
+    // Get full message
+    const msgId = searchData.messages[0].id;
+    const msgResp = await fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${msgId}?format=full`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    const msg = await msgResp.json();
+
+    // Extract body and subject
+    const subject = (msg.payload.headers || []).find(h => h.name === 'Subject')?.value || '';
+    const date = (msg.payload.headers || []).find(h => h.name === 'Date')?.value || '';
+    let body = extractBody(msg.payload);
+    let attachmentB64 = null;
+    let attachmentMime = null;
+
+    // Look for attachment
+    const att = findAttachment(msg.payload);
+    if (att) {
+      const attResp = await fetch(
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${msgId}/attachments/${att.attachmentId}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      const attData = await attResp.json();
+      attachmentB64 = attData.data.replace(/-/g, '+').replace(/_/g, '/');
+      attachmentMime = att.mimeType;
+    }
+
+    setStep(3, 'done'); setStep(4, 'active');
+
+    // Call Claude
+    const parsed = await parseWithClaude(subject, date, body, attachmentB64, attachmentMime, cfg.claudeKey);
+
+    setStep(4, 'done'); setStep(5, 'active');
+
+    LS.setJSON('last_summary', parsed);
+    LS.set('last_fetch_date', new Date().toDateString());
+    currentSummary = parsed;
+
+    setStep(5, 'done');
+    await sleep(400);
+
+    showScreen('dashboard');
+    renderDashboard(parsed);
+
+  } catch(err) {
+    showScreen('dashboard');
+    document.getElementById('dashBody').innerHTML = `<div class="error-banner">⚠️ ${err.message}</div>`;
+  }
+}
+
+function extractBody(payload) {
+  if (!payload) return '';
+  if (payload.body && payload.body.data) {
+    return atob(payload.body.data.replace(/-/g,'+').replace(/_/g,'/'));
+  }
+  if (payload.parts) {
+    for (const p of payload.parts) {
+      const text = extractBody(p);
+      if (text) return text;
+    }
+  }
+  return '';
+}
+
+function findAttachment(payload) {
+  if (!payload) return null;
+  if (payload.filename && payload.body && payload.body.attachmentId) {
+    return { attachmentId: payload.body.attachmentId, mimeType: payload.mimeType };
+  }
+  if (payload.parts) {
+    for (const p of payload.parts) {
+      const found = findAttachment(p);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+// ── CLAUDE API ──
+async function parseWithClaude(subject, date, body, attB64, attMime, apiKey) {
+  const userContent = [];
+
+  if (attB64) {
+    const isImage = attMime && attMime.startsWith('image/');
+    if (isImage) {
+      userContent.push({ type: 'image', source: { type: 'base64', media_type: attMime, data: attB64 } });
+    } else {
+      userContent.push({ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: attB64 } });
+    }
+  }
+
+  const prompt = `You are a school assistant. Extract structured info from this school email.
+Subject: ${subject}
+Date: ${date}
+Body:
+${body.substring(0, 4000)}
+
+Return ONLY valid JSON (no markdown, no preamble):
+{
+  "week_label": "Week of [dates]",
+  "summary": "2-3 sentence plain overview",
+  "schedule": [{"day":"Mon","date":"Apr 21","events":["Math test 10am","Assembly"]}],
+  "homework": [{"subject":"Math","task":"Complete exercises 5.1-5.4","due":"Tue Apr 22"}],
+  "learning_topics": [{"subject":"Science","topics":["Photosynthesis","Cell structure"]}],
+  "reminders": [{"text":"Bring permission slip","date":"Thu Apr 24"}]
+}
+Empty arrays if nothing found. Keep tasks concise but complete.`;
+
+  userContent.push({ type: 'text', text: prompt });
+
+  const resp = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+    body: JSON.stringify({ model: 'claude-sonnet-4-20250514', max_tokens: 1200, messages: [{ role: 'user', content: userContent }] })
+  });
+  const data = await resp.json();
+  if (data.error) throw new Error('Claude API error: ' + data.error.message);
+  const raw = (data.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+  const clean = raw.replace(/```json|```/g, '').trim();
+  return JSON.parse(clean);
+}
+
+// ── RENDER ──
+function renderDashboard(r) {
+  document.getElementById('weekLabel').textContent = r.week_label || 'This week';
+  let html = '';
+
+  if (!getToken()) {
+    html += `<div class="install-banner" onclick="reconnectGoogle()">
+      <span style="font-size:20px">🔑</span>
+      <div><strong>Reconnect Google</strong>Your Google session expired. Tap to reconnect.</div>
+    </div>`;
+  }
+
+  if (deferredInstallPrompt) {
+    html += `<div class="install-banner" onclick="installApp()">
+      <span style="font-size:20px">📲</span>
+      <div><strong>Add to home screen</strong>Install this app for quick access every week.</div>
+    </div>`;
+  }
+
+  if (r.summary) html += `<div class="summary-banner">${r.summary}</div>`;
+
+  if (r.schedule && r.schedule.length) {
+    html += `<div class="section-label">Schedule</div><div class="schedule-card">`;
+    r.schedule.forEach(d => {
+      html += `<div class="day-row">
+        <div class="day-col"><div class="day-name">${d.day}</div><div class="day-date">${d.date||''}</div></div>
+        <div class="events-col">`;
+      if (d.events && d.events.length) {
+        html += d.events.map(e => `<span class="event-chip">${e}</span>`).join('');
+      } else {
+        html += `<span class="no-events">No events</span>`;
+      }
+      html += `</div></div>`;
+    });
+    html += `</div>`;
+  }
+
+  if (r.homework && r.homework.length) {
+    html += `<div class="section-label">Homework & assignments</div><div class="hw-list">`;
+    r.homework.forEach(h => {
+      html += `<div class="hw-card">
+        <div class="hw-subject-badge">${h.subject}</div>
+        <div class="hw-body">
+          <div class="hw-task">${h.task}</div>
+          ${h.due ? `<div class="hw-due">Due: ${h.due}</div>` : ''}
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  if (r.learning_topics && r.learning_topics.length) {
+    html += `<div class="section-label">Topics this week</div><div class="topics-list">`;
+    r.learning_topics.forEach(t => {
+      if (!t.topics || !t.topics.length) return;
+      html += `<div class="topic-card">
+        <div class="topic-subject">${t.subject}</div>
+        <div class="topic-chips">${t.topics.map(tp => `<span class="topic-chip">${tp}</span>`).join('')}</div>
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  if (r.reminders && r.reminders.length) {
+    html += `<div class="section-label">Reminders</div><div class="reminder-list">`;
+    r.reminders.forEach(rm => {
+      html += `<div class="reminder-row">
+        <div class="reminder-dot"></div>
+        <div class="reminder-text">${rm.text}</div>
+        ${rm.date ? `<div class="reminder-date">${rm.date}</div>` : ''}
+      </div>`;
+    });
+    html += `</div>`;
+  }
+
+  if (!html) html = '<div class="empty-box">No content found. Try refreshing.</div>';
+  document.getElementById('dashBody').innerHTML = html;
+  currentSummary = r;
+}
+
+// ── SETTINGS ──
+function openSettings() {
+  const cfg = getConfig();
+  document.getElementById('set-sender').value = cfg.senderEmail;
+  document.getElementById('set-subject').value = cfg.subjectKeyword;
+  document.getElementById('set-claude').value = cfg.claudeKey;
+  document.getElementById('settingsOverlay').classList.add('open');
+}
+
+function closeSettings(e) {
+  if (!e || e.target === document.getElementById('settingsOverlay')) {
+    document.getElementById('settingsOverlay').classList.remove('open');
+  }
+}
+
+function saveSettings() {
+  LS.set('sender_email', document.getElementById('set-sender').value.trim());
+  LS.set('subject_keyword', document.getElementById('set-subject').value.trim());
+  const claude = document.getElementById('set-claude').value.trim();
+  if (claude) LS.set('claude_key', claude);
+  closeSettings();
+  showToast('Settings saved');
+}
+
+// ── COPY ──
+function copyToClipboard() {
+  if (!currentSummary) { showToast('No summary yet'); return; }
+  const r = currentSummary;
+  let text = `📚 ${r.week_label || 'This week'}\n\n${r.summary || ''}\n\n`;
+  if (r.schedule) r.schedule.forEach(d => { if (d.events && d.events.length) text += `${d.day} ${d.date||''}: ${d.events.join(', ')}\n`; });
+  if (r.homework) { text += '\n'; r.homework.forEach(h => text += `📝 [${h.subject}] ${h.task}${h.due?' — due '+h.due:''}\n`); }
+  if (r.reminders) { text += '\n'; r.reminders.forEach(rm => text += `⚠️ ${rm.text}${rm.date?' ('+rm.date+')':''}\n`); }
+  navigator.clipboard.writeText(text).then(() => showToast('Copied!')).catch(() => showToast('Copy failed'));
+}
+
+// ── INSTALL PWA ──
+async function installApp() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+}
+
+function reconnectGoogle() {
+  const clientId = LS.get('client_id');
+  if (!clientId) { showToast('Go to settings to add Client ID'); return; }
+  const scope = encodeURIComponent('https://www.googleapis.com/auth/gmail.readonly');
+  const redirect = encodeURIComponent(location.origin + location.pathname);
+  window.location = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${redirect}&response_type=token&scope=${scope}&prompt=select_account`;
+}
+
+// ── HELPERS ──
+function setStep(n, state) {
+  const el = document.getElementById('step-' + n);
+  if (!el) return;
+  el.className = 'load-step ' + state;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+</script>
+</body>
+</html>

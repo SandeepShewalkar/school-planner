@@ -1,0 +1,33 @@
+{
+  "name": "School Weekly Planner",
+  "short_name": "SchoolPlan",
+  "description": "AI-powered school email parser and weekly planner",
+  "start_url": "/index.html",
+  "display": "standalone",
+  "background_color": "#faf9f6",
+  "theme_color": "#0F6E56",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='32' fill='%230F6E56'/><text x='96' y='130' text-anchor='middle' font-size='100' font-family='serif'>📚</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='80' fill='%230F6E56'/><text x='256' y='340' text-anchor='middle' font-size='280' font-family='serif'>📚</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["education", "productivity"],
+  "shortcuts": [
+    {
+      "name": "This week's summary",
+      "short_name": "This week",
+      "url": "/index.html?view=dashboard",
+      "description": "View this week's school summary"
+    }
+  ]
+}
